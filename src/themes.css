@@ -1,0 +1,14 @@
+:root{color-scheme:dark}.theme-choice{position:relative}.theme-choice select{width:auto;background:#262424;color:white;border-color:#585353;font-size:.9rem;min-height:40px;padding:6px 8px}
+html[data-theme=claro]{color-scheme:light}
+html[data-theme=oscuro] body{--muted:#c2bbb7;--line:#353232;--red:#cb202e;background:#101010;color:#f7f5f3}
+[data-theme=oscuro] header{background:#0d0d0d;border-bottom:1px solid #322e2c}
+[data-theme=oscuro] .card,[data-theme=oscuro] dialog{background:#1b1a1a;color:#f7f5f3}
+[data-theme=oscuro] .search,[data-theme=oscuro] .chips button,[data-theme=oscuro] .tabs a,[data-theme=oscuro] .secondary,[data-theme=oscuro] .qty button,[data-theme=oscuro] .close{background:#232222;color:#f7f5f3}
+[data-theme=oscuro] .chips [aria-pressed=true],[data-theme=oscuro] .tabs [aria-current=page]{background:#f2ede8;color:#1d1a19}
+[data-theme=oscuro] .red,[data-theme=oscuro] .link,[data-theme=oscuro] .form-error{color:#ff8a90}
+[data-theme=oscuro] .search input,[data-theme=oscuro] .form input:not([type=checkbox]),[data-theme=oscuro] textarea,[data-theme=oscuro] select,[data-theme=oscuro] .filter input{background:#222121;color:#fff;border-color:#706b68}
+[data-theme=oscuro] input::placeholder,[data-theme=oscuro] textarea::placeholder{color:#bbb4b1}
+[data-theme=oscuro] .blank,[data-theme=oscuro] .notice,[data-theme=oscuro] .box,[data-theme=oscuro] #connection{background:#282525}
+[data-theme=oscuro] #toast:not(:empty){background:#f4eee8;color:#231e1b}
+@media(max-width:650px){.brand span{max-width:90px;line-height:1.05}.theme-choice select{font-size:.85rem}.bar nav{gap:7px}.bar .wide{display:none}}
+@media(max-width:440px){.bar nav>a[href="#menu"]{display:none}.brand img{width:36px}.bar{gap:4px}.wrap{width:calc(100% - 24px)}}

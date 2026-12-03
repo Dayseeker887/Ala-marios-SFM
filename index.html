@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-DO" data-theme="oscuro"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171411"><meta name="description" content="Parrilla, tacos y hamburguesas de ALA MARIOS SFM. Consulta el menú y arma tu pedido en pesos dominicanos.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-180.png"><link rel="stylesheet" href="./src/style.css">
+<link rel="stylesheet" href="./src/themes.css"><script src="./src/theme.js"></script><title>ALA MARIOS SFM · Menú y pedidos</title></head><body>
+<a href="#menu" class="skip">Ir al menú</a><header><div class="wrap bar"><a class="brand" href="#inicio"><img id="logo" src="logo-ala-mario.jpg" alt=""><span id="brand">ALA MARIOS SFM</span></a><nav><a href="#menu">Menú</a><a href="#restaurante" class="wide">Restaurante</a><label class="theme-choice"><select id="theme" aria-label="Apariencia del menú"><option value="oscuro">Oscuro</option><option value="claro">Claro</option></select></label><a class="cart-button" href="#pedido"><span aria-hidden="true">▤</span> Mi pedido <b id="count">0</b></a></nav></div></header>
+<div id="connection" role="status" hidden></div><main id="app" tabindex="-1"><p class="wrap">Cargando el menú…</p></main>
+<footer class="wrap"><span>ALA MARIOS SFM · San Francisco de Macorís</span><a href="#admin">Administración</a></footer>
+<dialog id="dialog"><button class="close" aria-label="Cerrar">×</button><div id="modal-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Activa JavaScript para consultar el menú interactivo.</noscript><script type="module" src="./src/app.js"></script></body></html>

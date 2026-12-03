@@ -1,0 +1,13 @@
+ALA MARIOS SFM — MENÚ Y PEDIDOS
+
+Lee README.md para la versión actual.
+La guía de despliegue está en docs/DESPLIEGUE.md.
+El manual del restaurante está en docs/ADMINISTRACION.md.
+
+Con Node.js 22.13 o posterior, abre una terminal dentro de esta carpeta.
+1. node --env-file-if-exists=.env scripts/build.mjs
+2. node scripts/serve.mjs
+3. Abre http://127.0.0.1:4173/
+
+La dirección de WhatsApp se configura en Administración.
+El archivo ZIP conserva la versión anterior del proyecto.

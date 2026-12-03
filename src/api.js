@@ -1,0 +1,58 @@
+import {config} from './config.js';
+export const configured=Boolean(config.url && config.key);
+let token='';
+export function forgetSession(){token=''}
+async function call(path, options={}, admin=false) {
+  if(!configured) throw Error('La conexión con el restaurante está pendiente de configuración.');
+  if(admin && !token) throw Error('Inicia sesión para continuar.');
+  const headers={apikey:config.key,...options.headers};
+  if(admin)headers.Authorization='Bearer '+token;
+  if(options.body && typeof options.body==='string')headers['Content-Type']='application/json';
+  const res=await fetch(config.url+path,{...options,headers,cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const raw=await res.text();let data;
+  try{data=raw?JSON.parse(raw):null}catch{data=null}
+  if(!res.ok){
+    if(admin && res.status===401){forgetSession();window.dispatchEvent(new Event('sessionexpired'))}
+    throw Object.assign(Error(data?.message || data?.msg || data?.error_description || 'El servidor rechazó la solicitud ('+res.status+').'),{status:res.status});
+  }
+  return data;
+}
+export async function login(email,password){
+  const session=await call('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+  token=session.access_token;
+  try {if(await call('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'},true)!==true) throw Error('La cuenta no tiene acceso administrativo.')}
+  catch(e){await logout();throw e}
+}
+export async function logout(){try{if(token)await call('/auth/v1/logout',{method:'POST'},true)}finally{forgetSession()}}
+const rest='/rest/v1/';
+export async function catalog(){
+  const [categories,products,settings,zones]=await Promise.all([
+    call(rest+'categories?select=*&order=position,name'),call(rest+'products?select=*&order=position,name'),
+    call(rest+'restaurant_settings?id=eq.1&select=*'),call(rest+'delivery_zones?select=*&order=name')]);
+  if(!settings?.[0]) throw Error('Falta la configuración del restaurante');
+  return {categories,products,settings:settings[0],zones};
+}
+export const place=(request_key,payload)=>call(rest+'rpc/place_order',{method:'POST',body:JSON.stringify({request_key,payload})});
+export async function mutate(table,id,body,method=id?'PATCH':'POST'){
+  const path=rest+table+(id!=null?'?id=eq.'+encodeURIComponent(id):'');
+  const rows=await call(path,{method,headers:{Prefer:'return=representation'},body:method==='DELETE'?undefined:JSON.stringify(body)},true);
+  if(!Array.isArray(rows)||rows.length!==1)throw Error('No se pudo guardar el registro. Actualiza la vista.');
+  return rows[0];
+}
+export async function modifyStatus(id,before,status){
+  const rows=await call(rest+'orders?id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent(before)+'&select=id,status',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status})},true);
+  if(rows.length!==1)throw Error('El pedido cambió. Actualiza la lista.');
+}
+export function orders(day,page=0){
+  const offset=page*30;
+  let query='orders?select=id,created_at,customer,phone,address,zone_name,method,notes,fee,total,subtotal,status,order_items(name,quantity,price,subtotal),order_history(status,changed_at)&order=created_at.desc,id.desc&limit=30&offset='+offset;
+  if(day){const start=new Date(day+'T00:00:00-04:00');const end=new Date(start.getTime()+86400000);
+    query+='&created_at=gte.'+start.toISOString()+'&created_at=lt.'+end.toISOString()}
+  return call(rest+query,{},true);
+}
+export async function upload(file){
+  if(!file || !file.size || file.size>3145728 || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('Elige una imagen JPG, PNG o WebP de hasta 3 MB.');
+  const path='/restaurant-media/'+crypto.randomUUID()+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+  await call('/storage/v1/object'+path,{method:'POST',headers:{'Content-Type':file.type},body:file},true);
+  return config.url+'/storage/v1/object/public'+path;
+}

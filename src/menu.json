@@ -1,0 +1,325 @@
+{
+    "categories":  [
+                       {
+                           "id":  "cat-1",
+                           "name":  "Parrilla",
+                           "position":  0
+                       },
+                       {
+                           "id":  "cat-2",
+                           "name":  "Tacos y Burritos XL",
+                           "position":  1
+                       },
+                       {
+                           "id":  "cat-3",
+                           "name":  "Hamburguesas",
+                           "position":  2
+                       },
+                       {
+                           "id":  "cat-4",
+                           "name":  "Sándwiches y Papas Recargadas",
+                           "position":  3
+                       },
+                       {
+                           "id":  "cat-5",
+                           "name":  "Bebidas",
+                           "position":  4
+                       }
+                   ],
+    "products":  [
+                     {
+                         "id":  "plato-1",
+                         "category_id":  "cat-1",
+                         "name":  "La Tabla",
+                         "description":  "Pensada para 4 personas: 1 libra de carne salada, 1 libra de alitas, 1 libra de costillas de cerdo, 1 libra de chuleta de cerdo, 4 salchichas parrilleras, papas aliñadas, pan a la parrilla y aderezo de la casa.",
+                         "price":  1800,
+                         "image":  "images/tabla-mixta.jpg",
+                         "available":  true,
+                         "position":  0
+                     },
+                     {
+                         "id":  "plato-2",
+                         "category_id":  "cat-1",
+                         "name":  "Media Tabla",
+                         "description":  "Pensada para 2 personas: media libra de carne salada, media libra de alitas, media libra de costillas de cerdo, media libra de chuleta de cerdo, 2 salchichas parrilleras, papas aliñadas, pan a la parrilla y aderezo de la casa.",
+                         "price":  1000,
+                         "image":  "images/media-tabla.jpg",
+                         "available":  true,
+                         "position":  1
+                     },
+                     {
+                         "id":  "plato-3",
+                         "category_id":  "cat-1",
+                         "name":  "Filete Supremo",
+                         "description":  "10 onzas de tierno y jugoso filete de res a la parrilla, cubierto de queso mozzarella, sobre una cama de papas aliñadas y salsa chimichurri de la casa.",
+                         "price":  800,
+                         "image":  "images/filete-queso-papas.jpg",
+                         "available":  true,
+                         "position":  2
+                     },
+                     {
+                         "id":  "plato-4",
+                         "category_id":  "cat-1",
+                         "name":  "Chuleta",
+                         "description":  "Por libra.",
+                         "price":  600,
+                         "image":  "images/chuleta.jpg",
+                         "available":  true,
+                         "position":  3
+                     },
+                     {
+                         "id":  "plato-5",
+                         "category_id":  "cat-1",
+                         "name":  "Costillas de cerdo",
+                         "description":  "Por libra.",
+                         "price":  700,
+                         "image":  "images/costillas.jpg",
+                         "available":  true,
+                         "position":  4
+                     },
+                     {
+                         "id":  "plato-6",
+                         "category_id":  "cat-1",
+                         "name":  "Alitas",
+                         "description":  "Por libra.",
+                         "price":  500,
+                         "image":  "images/alitas.jpg",
+                         "available":  true,
+                         "position":  5
+                     },
+                     {
+                         "id":  "plato-7",
+                         "category_id":  "cat-1",
+                         "name":  "Carne salada",
+                         "description":  "Por libra.",
+                         "price":  400,
+                         "image":  "images/carne-salada.jpg",
+                         "available":  true,
+                         "position":  6
+                     },
+                     {
+                         "id":  "plato-8",
+                         "category_id":  "cat-1",
+                         "name":  "4 salchichas BBQ",
+                         "description":  "Cuatro salchichas parrilleras.",
+                         "price":  400,
+                         "image":  "images/salchichas.jpg",
+                         "available":  true,
+                         "position":  7
+                     },
+                     {
+                         "id":  "plato-9",
+                         "category_id":  "cat-1",
+                         "name":  "Papas aliñadas",
+                         "description":  "Porción de papas aliñadas.",
+                         "price":  100,
+                         "image":  "images/papas-alinadas.jpg",
+                         "available":  true,
+                         "position":  8
+                     },
+                     {
+                         "id":  "plato-10",
+                         "category_id":  "cat-2",
+                         "name":  "Lo Prensao de Mario",
+                         "description":  "3 tacos prensados con carne de res mechada, vegetales y queso; tortilla a la plancha bañada en salsa de birria.",
+                         "price":  400,
+                         "image":  "images/ref-prensao.jpg",
+                         "available":  true,
+                         "position":  9
+                     },
+                     {
+                         "id":  "plato-11",
+                         "category_id":  "cat-2",
+                         "name":  "El Birriazo",
+                         "description":  "Birria picante, repleta de vegetales y sazonada con nuestro sazón secreto. ¡Para valientes!",
+                         "price":  600,
+                         "image":  "images/ref-birriazo.jpg",
+                         "available":  true,
+                         "position":  10
+                     },
+                     {
+                         "id":  "plato-12",
+                         "category_id":  "cat-2",
+                         "name":  "El Kraken",
+                         "description":  "Camarones al ajillo, queso mozzarella, tomates y lechuga, con salsa ácida, cebollita y ajíes picados.",
+                         "price":  650,
+                         "image":  "images/ref-kraken.jpg",
+                         "available":  true,
+                         "position":  11
+                     },
+                     {
+                         "id":  "plato-13",
+                         "category_id":  "cat-2",
+                         "name":  "El Pollón XL",
+                         "description":  "Pechuga de pollo y papas aliñadas fritas, lechuga, tomate, salsa de la casa y queso mozzarella.",
+                         "price":  550,
+                         "image":  "images/ref-pollon.jpg",
+                         "available":  true,
+                         "position":  12
+                     },
+                     {
+                         "id":  "plato-14",
+                         "category_id":  "cat-2",
+                         "name":  "El Burricharrón",
+                         "description":  "Crocante por fuera, sabrosón por dentro: Pork Belly (chicharrón), guacamole, pico de gallo, quesito y lechuga fresquecita.",
+                         "price":  500,
+                         "image":  "images/ref-burricharron.jpg",
+                         "available":  true,
+                         "position":  13
+                     },
+                     {
+                         "id":  "plato-15",
+                         "category_id":  "cat-3",
+                         "name":  "La Golosa del Barrio",
+                         "description":  "Dos slices de carne Smash bien prensá, pan suavecito, queso mozzarella, bacon, cebolla caramelizada en salsa BBQ y Honey Mustard.",
+                         "price":  450,
+                         "image":  "images/hamburguesa-golosa.jpg",
+                         "available":  true,
+                         "position":  14
+                     },
+                     {
+                         "id":  "plato-16",
+                         "category_id":  "cat-3",
+                         "name":  "La Traviesa",
+                         "description":  "Carne de res para hamburguesa + pechuga de pollo a la plancha, lechuga fresca, tomate y salsa especial de mayonesa, limón y orégano.",
+                         "price":  500,
+                         "image":  "images/hamburguesa-traviesa.jpg",
+                         "available":  true,
+                         "position":  15
+                     },
+                     {
+                         "id":  "plato-17",
+                         "category_id":  "cat-3",
+                         "name":  "La Coqueta",
+                         "description":  "Carne de res jugosa con camarones, queso derretido, salsa bechamel espesa, mantequilla de ajo y recaito, y lechuga fresca.",
+                         "price":  600,
+                         "image":  "images/hamburguesa-coqueta.jpg",
+                         "available":  true,
+                         "position":  16
+                     },
+                     {
+                         "id":  "plato-18",
+                         "category_id":  "cat-3",
+                         "name":  "La Costiboss",
+                         "description":  "Dos carnes Smash con mozzarella, costillas de cerdo St. Louis al horno en vino tinto, bacon, cebolla caramelizada, BBQ y Honey Mustard.",
+                         "price":  700,
+                         "image":  "images/hamburguesa-costiboss.jpg",
+                         "available":  true,
+                         "position":  17
+                     },
+                     {
+                         "id":  "plato-19",
+                         "category_id":  "cat-3",
+                         "name":  "La Sencilla",
+                         "description":  "Carne de hamburguesa con queso mozzarella, tocineta a la plancha y tocino en salsa BBQ con Honey Mustard de la casa.",
+                         "price":  null,
+                         "image":  "images/ref-sencilla.jpg",
+                         "available":  true,
+                         "position":  18
+                     },
+                     {
+                         "id":  "plato-20",
+                         "category_id":  "cat-3",
+                         "name":  "La Diabla",
+                         "description":  "Dos carnes de hamburguesa con mozzarella, 5 onzas de arrachera de la casa bien picante y pico de gallo.",
+                         "price":  700,
+                         "image":  "images/ref-diabla.jpg",
+                         "available":  true,
+                         "position":  19
+                     },
+                     {
+                         "id":  "plato-21",
+                         "category_id":  "cat-4",
+                         "name":  "Lomillo y Pesto",
+                         "description":  "Pan de agua glaseado en salsa pesto, Angus Beef Lomillo Steak a la parrilla, chimichurri, lechuga romana, tomates, cebolla frita y queso mozzarella gratinado.",
+                         "price":  600,
+                         "image":  "images/sandwich-lomillo.jpg",
+                         "available":  true,
+                         "position":  20
+                     },
+                     {
+                         "id":  "plato-22",
+                         "category_id":  "cat-4",
+                         "name":  "Lakmikase",
+                         "description":  "Papas aliñadas, salsa picante secreta, picadillo de chile, cebolla, ajíes morrones, carne birria y mezcla de queso Gouda y mozzarella.",
+                         "price":  600,
+                         "image":  "images/ref-lakmikase.jpg",
+                         "available":  true,
+                         "position":  21
+                     },
+                     {
+                         "id":  "plato-23",
+                         "category_id":  "cat-4",
+                         "name":  "La Paparazzi",
+                         "description":  "Papas aliñadas, salsa dulzona de la casa, res molida, pechuga de pollo desmenuzada, guacamole, queso mozzarella y tocino crunchy.",
+                         "price":  550,
+                         "image":  "images/ref-paparazzi.jpg",
+                         "available":  true,
+                         "position":  22
+                     },
+                     {
+                         "id":  "plato-24",
+                         "category_id":  "cat-4",
+                         "name":  "El Perro Gourmet",
+                         "description":  "Hot dog con salchicha parrillera hervida en cerveza y especias, pan glaseado en mantequilla de ajo y perejil, mozzarella, tocino crujiente y recaito.",
+                         "price":  350,
+                         "image":  "images/hotdog-gourmet.jpg",
+                         "available":  true,
+                         "position":  23
+                     },
+                     {
+                         "id":  "plato-25",
+                         "category_id":  "cat-4",
+                         "name":  "La Chimimeka de Eva",
+                         "description":  "Fusión entre pan tostadito, costillas de cerdo trituradas al horno y luego pasadas por la plancha con repollo, ají, cebolla y tomates en salsa de soya.",
+                         "price":  400,
+                         "image":  "images/ref-chimimeka.jpg",
+                         "available":  true,
+                         "position":  24
+                     },
+                     {
+                         "id":  "plato-26",
+                         "category_id":  "cat-5",
+                         "name":  "Refrescos",
+                         "description":  "",
+                         "price":  75,
+                         "image":  "images/ref-refresco.jpg",
+                         "available":  true,
+                         "position":  25
+                     },
+                     {
+                         "id":  "plato-27",
+                         "category_id":  "cat-5",
+                         "name":  "Presidente",
+                         "description":  "",
+                         "price":  150,
+                         "image":  "images/ref-presidente.jpg",
+                         "available":  true,
+                         "position":  26
+                     },
+                     {
+                         "id":  "plato-28",
+                         "category_id":  "cat-5",
+                         "name":  "Jugos naturales",
+                         "description":  "",
+                         "price":  130,
+                         "image":  "images/ref-jugos.jpg",
+                         "available":  true,
+                         "position":  27
+                     }
+                 ],
+    "settings":  {
+                     "id":  1,
+                     "name":  "ALA MARIOS SFM",
+                     "logo":  "logo-ala-mario.jpg",
+                     "whatsapp":  "",
+                     "hours":  "",
+                     "info":  "",
+                     "pickup":  true,
+                     "delivery":  false,
+                     "accepting":  false
+                 },
+    "zones":  [
+
+              ]
+}
