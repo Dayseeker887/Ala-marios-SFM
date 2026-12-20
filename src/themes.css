@@ -5,6 +5,7 @@ html[data-theme=oscuro] body{--muted:#c2bbb7;--line:#353232;--red:#cb202e;backgr
 [data-theme=oscuro] .card,[data-theme=oscuro] dialog{background:#1b1a1a;color:#f7f5f3}
 [data-theme=oscuro] .search,[data-theme=oscuro] .chips button,[data-theme=oscuro] .tabs a,[data-theme=oscuro] .secondary,[data-theme=oscuro] .qty button,[data-theme=oscuro] .close{background:#232222;color:#f7f5f3}
 [data-theme=oscuro] .chips [aria-pressed=true],[data-theme=oscuro] .tabs [aria-current=page]{background:#f2ede8;color:#1d1a19}
+[data-theme=oscuro] .admin .tabs [aria-current=page]{background:var(--red);border-color:var(--red);color:#fff}
 [data-theme=oscuro] .red,[data-theme=oscuro] .link,[data-theme=oscuro] .form-error{color:#ff8a90}
 [data-theme=oscuro] .search input,[data-theme=oscuro] .form input:not([type=checkbox]),[data-theme=oscuro] textarea,[data-theme=oscuro] select,[data-theme=oscuro] .filter input{background:#222121;color:#fff;border-color:#706b68}
 [data-theme=oscuro] input::placeholder,[data-theme=oscuro] textarea::placeholder{color:#bbb4b1}
@@ -230,4 +231,24 @@ dialog .primary { width:100%; }
  body:has(.cash-receipt) dialog { position:static; display:block; margin:0; width:100%; max-height:none; box-shadow:none; background:white!important; color:black!important; border:0; }
  .cash-receipt button,dialog:has(.cash-receipt) .close { display:none!important; }
  dialog:has(.cash-receipt)::backdrop { display:none; }
+}
+.hours-list { list-style:none; padding:0; margin:14px 0 24px; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.hours-list li { display:flex; justify-content:space-between; gap:18px; padding:12px 16px; border-bottom:1px solid var(--line); }
+.hours-list li:last-child { border-bottom:0; }
+.hours-list li[aria-current=date] { background:color-mix(in srgb,var(--red) 13%,transparent); font-weight:700; }
+.hours-status { margin:12px 0; }
+.hours-status strong { display:inline-block; border-radius:999px; padding:4px 11px; color:#fff; }
+.hours-status.is-open strong { background:#16834a; }
+.hours-status.is-closed strong { background:var(--red); }
+footer .footer-hours { color:var(--muted); font-size:.9rem; }
+.billing-settings { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.billing-settings label,.cash-ticket .form label { min-width:0; }
+.payment-split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.payment-split output { align-self:end; padding:10px; font-weight:700; }
+.invoice-voided { color:#ff777f; text-decoration:line-through; }
+@media (max-width:560px) { .payment-split { grid-template-columns:1fr; } }
+@media print {
+ body:has(.cash-receipt) dialog { width:80mm; max-width:80mm; padding:3mm; font:10pt/1.25 Arial,sans-serif; }
+ body:has(.cash-receipt) .cash-receipt h2 { font-size:13pt; }
+ body:has(.cash-receipt) .cash-receipt .total { border-bottom:1px dashed #777; padding:2mm 0; }
 }

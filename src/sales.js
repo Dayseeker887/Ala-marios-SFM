@@ -18,8 +18,10 @@ export function requestId() {
 export function dailySummary(session, sales, movements = []) {
   const payment = { cash: 0, card: 0, transfer: 0 };
   const products = new Map();
-  for (const sale of sales) {
-    payment[sale.payment] += cents(sale.total);
+  for (const sale of sales.filter(item => item.status !== 'voided')) {
+    payment.cash += sale.cash_cents ?? (sale.payment === 'cash' ? cents(sale.total) : 0);
+    payment.card += sale.card_cents ?? (sale.payment === 'card' ? cents(sale.total) : 0);
+    payment.transfer += sale.transfer_cents ?? (sale.payment === 'transfer' ? cents(sale.total) : 0);
     for (const line of sale.items) {
       const key = line.product_id || line.name;
       const row = products.get(key) || { name: line.name, quantity: 0, revenue: 0 };

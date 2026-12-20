@@ -29,7 +29,7 @@ function cookie(req,value,maxAge){
   return `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${req.socket.encrypted?'; Secure':''}`;
 }
 
-export async function createOwnerPreview({credentialsFile=resolve('.tmp/owner-credentials.json'),ledgerFile=resolve('.tmp/owner-cash-ledger.json'),catalogFile=resolve('dist/src/menu.json')}={}){
+export async function createOwnerPreview({credentialsFile=resolve('.tmp/owner-credentials.json'),ledgerFile=resolve('.tmp/owner-cash-ledger.json'),catalogFile=resolve('dist/src/menu.json'),billing=null}={}){
   let credentials;
   try{credentials=JSON.parse(await readFile(credentialsFile,'utf8'))}catch(err){if(err.code==='ENOENT')return null;throw err}
   if(typeof credentials.email!=='string'||!/^[0-9a-f]{32}$/.test(credentials.salt)||!/^[0-9a-f]{128}$/.test(credentials.hash))throw Error('Credenciales de prueba inválidas.');
@@ -84,6 +84,19 @@ export async function createOwnerPreview({credentialsFile=resolve('.tmp/owner-cr
       }
       if(!session){json(res,401,{message:'Inicia sesión para continuar.'});return true}
       const input=await body(req);
+      if(action==='billing-report'&&billing){
+        if(input.day!==undefined&&typeof input.day!=='string')throw Error('Fecha de corte inválida.');
+        json(res,200,{...billing.report(input.day||new Date().toLocaleDateString('en-CA',{timeZone:'America/Santo_Domingo'})),testMode:billing.setting('test_mode')==='true',itbis:billing.setting('itbis_enabled')==='true'});return true;
+      }
+      if(action==='billing-operate'&&billing){
+        if(!['open','sale','movement','close','void','settings'].includes(input.operation)||!input.payload||typeof input.payload!=='object')throw Error('Solicitud inválida.');
+        if(input.operation==='settings'){
+          billing.setSetting('test_mode',input.payload.testMode?'true':'false');
+          billing.setSetting('itbis_enabled',input.payload.itbis?'true':'false');
+          json(res,200,{testMode:input.payload.testMode===true,itbis:input.payload.itbis===true});return true;
+        }
+        json(res,200,billing.operate(input.operation,input.payload,credentials.email));return true;
+      }
       if(action==='report'){
         if(typeof input.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.day))throw Error('Fecha de caja inválida.');
         json(res,200,register.report(input.day));return true;

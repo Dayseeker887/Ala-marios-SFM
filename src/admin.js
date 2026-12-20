@@ -30,12 +30,12 @@ export function leave(){generation++;rows=[];ctx=null}
 window.addEventListener('sessionexpired',()=>{authorized=false;rows=[];selectedOrder=null;updateNavigation();if(ctx){ctx.dialog.close();ctx.route()}});
 function loginPage(){
  const enabled=api.configured||preview;
- ctx.app.innerHTML=`<div class="wrap narrow owner-login"><div class="owner-login-panel"><h1>Iniciar sesión</h1><form class="form" id="login">${field('Correo electrónico','email','','type="email" required autocomplete="username" maxlength="254"')}${field('Contraseña','password','','type="password" required autocomplete="current-password" maxlength="256"')}${errors}<button class="primary" ${enabled?'':'disabled'}>Iniciar sesión</button></form>${!enabled?'<p class="notice">El acceso administrativo está pendiente de configuración.</p>':''}<a href="#menu" class="back">Volver al menú</a></div></div>`;
+ ctx.app.innerHTML=`<div class="wrap narrow owner-login"><div class="owner-login-panel"><h1>Iniciar sesión</h1><form class="form" id="login">${field(preview?'Usuario o correo electrónico':'Correo electrónico','email','',`type="${preview?'text':'email'}" required autocomplete="username" maxlength="254"`)}${field('Contraseña','password','','type="password" required autocomplete="current-password" maxlength="256"')}${errors}<button class="primary" ${enabled?'':'disabled'}>Iniciar sesión</button></form>${!enabled?'<p class="notice">El acceso administrativo está pendiente de configuración.</p>':''}<a href="#menu" class="back">Volver al menú</a></div></div>`;
  const f=document.querySelector('#login');
  if(enabled)bind(f,async values=>{
   const current=ctx;
   try{if(preview)await api.previewLogin(values.get('email').trim(),values.get('password'));else await api.login(values.get('email').trim(),values.get('password'))}
-  catch(err){if(err.status===429)throw err;throw Error('Correo o contraseña incorrectos.');}
+  catch(err){if(err.status===429)throw err;throw Error(preview?'Usuario o contraseña incorrectos.':'Correo o contraseña incorrectos.');}
   authorized=true;updateNavigation();if(ctx!==current)return;if(preview)await current.route();else await reload();
  });
 }
@@ -106,7 +106,7 @@ export async function render(context){
  const body=document.getElementById('admin-body');
  try{
   if(tab==='caja'||tab==='corte'){const order=tab==='caja'?selectedOrder:null;selectedOrder=null;await renderCash(body,context,{demo:preview,order,view:tab==='corte'?'cut':'sales'})}
-  else if(preview){body.innerHTML='<p class="notice">Esta sección requiere conectar el sistema del restaurante.</p>'}
+  else if(preview){body.innerHTML='<p class="notice">Modo de prueba · Esta sección muestra los datos de demostración.</p>'+itemList('categories',ctx.data.categories)+itemList('products',ctx.data.products)+itemList('delivery_zones',ctx.data.zones)}
   else if(tab==='pedidos'){const next=await api.orders(day,page);if(version!==generation)return;rows=next;body.innerHTML=orderCards();
    document.getElementById('filter-date').onchange=ev=>{day=ev.target.value;page=0;ctx.route()};
    body.querySelectorAll('.state').forEach(f=>bind(f,async data=>{const o=rows.find(o=>o.id===f.dataset.id);await api.modifyStatus(o.id,o.status,data.get('status'));await ctx?.route()}));

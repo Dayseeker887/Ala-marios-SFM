@@ -36,6 +36,8 @@ export const previewLogin=(email,password)=>previewCall('login',{email,password}
 export const previewLogout=()=>previewCall('logout',{});
 export const previewCashReport=day=>previewCall('report',{day},true);
 export const previewCashOperation=(id,operation,payload)=>previewCall('operate',{id,operation,payload},true);
+export const billingReport=day=>previewCall('billing-report',{day},true);
+export const billingOperate=(operation,payload)=>previewCall('billing-operate',{operation,payload},true);
 const rest='/rest/v1/';
 export async function catalog(){
   const [categories,products,settings,zones]=await Promise.all([

@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import {clean as e,money,normalize,summarize,quantities,read,save,whatsappLink} from './domain.js';
 import {config} from './config.js';
+import {getOpeningStatus, hoursSummary, currentRestaurantDay, restaurantHours} from './hours.js';
 
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 const cacheKey='ala.catalog.v3.'+(config.url||'local');
@@ -25,7 +26,7 @@ function setQty(id,n){if(busy||pending)return tell('Resuelve primero el pedido p
   if(n<=0)delete cart[id];else cart[id]=n;
   save(localStorage,'ala.cart',cart);review=null;count();
 }
-function applyData(next){data=next;byId('brand').textContent=data.settings.name;byId('logo').src=data.settings.logo;count()}
+function applyData(next){data=next;byId('brand').textContent=data.settings.name;byId('logo').src=data.settings.logo;byId('footer-hours').textContent=hoursSummary;count()}
 async function refresh(){const next=await api.catalog();applyData(next);save(localStorage,cacheKey,next);live=true;connection()}
 function connection(){
   const bar=byId('connection');
@@ -106,7 +107,7 @@ async function route(){
  if(path==='inicio'||path==='menu')storefront();
  else if(path==='pedido')cartPage();else if(path==='checkout')checkout();else if(path==='recibo')receiptPage();
  else if(path==='corte'||path==='caja-demo')location.hash=path==='corte'?'admin/corte':'admin/caja';
- else if(path==='restaurante'){const c=data.settings;panel(c.name,`<p>San Francisco de Macorís</p>${c.info?'<p>'+e(c.info)+'</p>':''}${c.hours?'<h2>Horarios</h2><p>'+e(c.hours)+'</p>':''}${c.whatsapp?'<a class="primary" rel="noopener noreferrer" target="_blank" href="https://wa.me/'+e(c.whatsapp)+'">Contactar por WhatsApp</a>':''}`)}
+ else if(path==='restaurante'){const c=data.settings,status=getOpeningStatus(),today=currentRestaurantDay();panel(c.name,`<p>San Francisco de Macorís</p>${c.info?'<p>'+e(c.info)+'</p>':'<p>Parrilla, hamburguesas, burritos, tacos y bebidas. Explora nuestro menú y arma tu pedido.</p>'}<h2>Horario</h2><p class="hours-status ${status.isOpen?'is-open':'is-closed'}"><strong>${status.label}</strong>${status.nextOpening?` · ${status.nextOpening}`:''}</p><ul class="hours-list">${restaurantHours.weekdays.map(day=>`<li ${day.id===today?'aria-current="date"':''}><span>${day.label}</span><span>${day.open?'6:00 PM – 11:00 PM':'Cerrado'}</span></li>`).join('')}</ul>${c.whatsapp?'<a class="primary" rel="noopener noreferrer" target="_blank" href="https://wa.me/'+e(c.whatsapp)+'">Contactar por WhatsApp</a>':''}`)}
  else if(/^admin(?:\/|$)/.test(path)){adminModule=await import('./admin.js');if(href()===path)await adminModule.render({app,data,refresh,tell,modal,dialog,route})}
  else panel('Página no encontrada','<p>Elige una sección desde el menú principal.</p>');
 }

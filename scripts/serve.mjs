@@ -2,9 +2,11 @@ import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 import {createOwnerPreview} from './owner-preview.mjs';
+import {createLocalBilling} from './local-billing.mjs';
 const root=resolve('dist');
 await stat(resolve(root,'index.html'));
-const ownerPreview=await createOwnerPreview();
+const billing=createLocalBilling();
+const ownerPreview=await createOwnerPreview({billing});
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg'};
 const server=http.createServer(async(req,res)=>{
  try{const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
