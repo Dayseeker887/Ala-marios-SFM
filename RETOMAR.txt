@@ -12,3 +12,5 @@ El menú abre en modo claro y permite elegir el modo oscuro. El carrito se guard
 Para probar la caja sin Supabase, utiliza el acceso privado de demostración de `.tmp/owner-access.txt` e inicia sesión desde el menú. Los nuevos registros de prueba se guardan en `.tmp/owner-cash-ledger.json`, del lado del servidor local.
 
 Siguiente paso: autorizar el acceso al proyecto de pruebas de Supabase y aplicar las cuatro migraciones de supabase/migrations en orden. Aún faltan la verificación de un pedido en la base real y la configuración del WhatsApp oficial. Consulta docs/DESPLIEGUE.md.
+
+Pendiente para continuar: rediseñar el panel móvil de productos con una barra lateral izquierda y corregir los problemas de visualización del logo y las acciones. Revisar especialmente anchos de 320, 360 y 390 px con el administrador conectado y desconectado.
