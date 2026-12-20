@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { randomBytes, scryptSync, randomUUID } from 'node:crypto';
+import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createOwnerPreview } from '../scripts/owner-preview.mjs';
+import { restaurantDay } from '../src/sales.js';
+
+test('solo el dueño autenticado puede consultar y registrar caja, incluso con acceso directo',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'ala-owner-test-'));
+  const credentialsFile=join(directory,'credentials.json'),ledgerFile=join(directory,'ledger.json');
+  const email='owner@example.test',password=randomBytes(16).toString('hex'),salt=randomBytes(16).toString('hex');
+  await writeFile(credentialsFile,JSON.stringify({email,salt,hash:scryptSync(password,salt,64).toString('hex')}));
+  const handle=await createOwnerPreview({credentialsFile,ledgerFile,catalogFile:resolve('src/menu.json')});
+  const server=http.createServer(async(req,res)=>{if(!await handle(req,res,req.url)){res.writeHead(404);res.end()}});
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));for(const file of [credentialsFile,ledgerFile])await unlink(file).catch(err=>{if(err.code!=='ENOENT')throw err});await rmdir(directory)});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const call=(action,payload,cookie='',requestOrigin=origin)=>fetch(origin+'/_owner/'+action,{method:payload===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Origin:requestOrigin,Cookie:cookie},body:payload===undefined?undefined:JSON.stringify(payload)});
+  assert.deepEqual(await (await call('session')).json(),{enabled:true,authorized:false});
+  assert.equal((await call('report',{day:restaurantDay()})).status,401);
+  assert.equal((await call('operate',{id:randomUUID(),operation:'open',payload:{opening:100}})).status,401);
+  assert.equal((await call('login',{email,password:'incorrect'})).status,401);
+  const login=await call('login',{email,password});assert.equal(login.status,200);
+  const setCookie=login.headers.get('set-cookie');assert.match(setCookie,/HttpOnly/);assert.match(setCookie,/SameSite=Strict/);
+  const session=setCookie.split(';')[0];
+  assert.equal((await call('report',{day:restaurantDay()},session,'http://other.test')).status,403);
+  assert.equal((await (await call('session',undefined,session)).json()).authorized,true);
+  assert.equal((await call('operate',{id:randomUUID(),operation:'open',payload:{opening:3200}},session)).status,200);
+  assert.equal((await (await call('report',{day:restaurantDay()},session)).json()).session.opening,3200);
+  assert.equal((await call('logout',{},session)).status,200);
+  assert.equal((await call('report',{day:restaurantDay()},session)).status,401);
+});

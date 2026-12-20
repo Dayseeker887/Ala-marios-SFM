@@ -2,6 +2,7 @@ import {config} from './config.js';
 export const configured=Boolean(config.url && config.key);
 let token='';
 export function forgetSession(){token=''}
+export function hasAdminSession(){return !!token}
 async function call(path, options={}, admin=false) {
   if(!configured) throw Error('La conexión con el restaurante está pendiente de configuración.');
   if(admin && !token) throw Error('Inicia sesión para continuar.');
@@ -24,6 +25,17 @@ export async function login(email,password){
   catch(e){await logout();throw e}
 }
 export async function logout(){try{if(token)await call('/auth/v1/logout',{method:'POST'},true)}finally{forgetSession()}}
+async function previewCall(action,body,requiresSession=false){
+ const res=await fetch('./_owner/'+action,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(20000)});
+ const result=await res.json().catch(()=>null);
+ if(!res.ok){if(requiresSession&&res.status===401)window.dispatchEvent(new Event('sessionexpired'));throw Object.assign(Error(result?.message||'Acceso de prueba no disponible.'),{status:res.status})}
+ return result;
+}
+export const previewSession=()=>previewCall('session');
+export const previewLogin=(email,password)=>previewCall('login',{email,password});
+export const previewLogout=()=>previewCall('logout',{});
+export const previewCashReport=day=>previewCall('report',{day},true);
+export const previewCashOperation=(id,operation,payload)=>previewCall('operate',{id,operation,payload},true);
 const rest='/rest/v1/';
 export async function catalog(){
   const [categories,products,settings,zones]=await Promise.all([
@@ -33,6 +45,8 @@ export async function catalog(){
   return {categories,products,settings:settings[0],zones};
 }
 export const place=(request_key,payload)=>call(rest+'rpc/place_order',{method:'POST',body:JSON.stringify({request_key,payload})});
+export const cashReport=report_day=>call(rest+'rpc/cash_report',{method:'POST',body:JSON.stringify({report_day})},true);
+export const cashOperation=(request_key,operation,payload)=>call(rest+'rpc/cash_operation',{method:'POST',body:JSON.stringify({request_key,operation,payload})},true);
 export async function mutate(table,id,body,method=id?'PATCH':'POST'){
   const path=rest+table+(id!=null?'?id=eq.'+encodeURIComponent(id):'');
   const rows=await call(path,{method,headers:{Prefer:'return=representation'},body:method==='DELETE'?undefined:JSON.stringify(body)},true);

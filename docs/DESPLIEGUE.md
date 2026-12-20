@@ -2,7 +2,7 @@
 
 ## 1. Preparar Supabase
 
-Usa un proyecto Supabase del restaurante. En el editor SQL del proyecto ejecuta, en orden, `supabase/migrations/001_restaurant.sql` y `supabase/migrations/002_menu.sql`. La primera migración está diseñada para una instalación nueva y se aplica una sola vez. Cada archivo tiene su propia transacción. Si usas la CLI de Supabase, enlaza el proyecto correspondiente y aplica las migraciones con `supabase db push`.
+Usa un proyecto Supabase del restaurante. En el editor SQL del proyecto ejecuta, en orden, `supabase/migrations/001_restaurant.sql`, `supabase/migrations/002_menu.sql`, `supabase/migrations/003_updated_menu.sql` y `supabase/migrations/004_cash_register.sql`. Las primeras dos migraciones están diseñadas para una instalación nueva y se aplican una sola vez. La tercera actualiza el menú de diciembre de 2026 a 30 productos y siete categorías visibles, conservando el historial de pedidos. La cuarta crea la caja diaria, las ventas, sus líneas, los movimientos y las operaciones protegidas del punto de venta. Cada archivo tiene su propia transacción. Si usas la CLI de Supabase, enlaza el proyecto correspondiente y aplica las migraciones con `supabase db push`.
 
 La primera migración crea las tablas públicas, el historial, los índices, las políticas RLS, el procedimiento de pedido y el bucket público de fotografías `restaurant-media`. Los archivos subidos se almacenan bajo nombres aleatorios, con un máximo de 3 MB. La segunda importa los 28 productos, cinco categorías y la configuración inicial con recepción desactivada. Las tablas y funciones de `public` deben estar disponibles mediante la Data API del proyecto.
 

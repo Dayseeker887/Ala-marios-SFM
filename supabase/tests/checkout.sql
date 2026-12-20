@@ -1,4 +1,4 @@
--- Run in a disposable Supabase database after applying both migrations.
+-- Run in a disposable Supabase database after applying all migrations.
 -- All mutations in this acceptance test are rolled back.
 begin;
 update public.restaurant_settings set accepting=true,whatsapp='18095550100',pickup=true,delivery=true where id=1;
@@ -23,8 +23,8 @@ begin
     raise exception using errcode='XX000',message='Se aceptó una tarifa desactualizada';
   exception when raise_exception then null; end;
   begin
-    perform public.place_order(gen_random_uuid(),jsonb_set(body,'{items,0,id}','"plato-19"'));
-    raise exception using errcode='XX000',message='Se aceptó un producto sin precio';
+    perform public.place_order(gen_random_uuid(),jsonb_set(body,'{items,0,id}','"plato-11"'));
+    raise exception using errcode='XX000',message='Se aceptó un producto retirado';
   exception when raise_exception then null; end;
   if has_table_privilege(current_user,'public.orders','SELECT') or
      has_table_privilege(current_user,'public.products','UPDATE') then raise exception 'Permisos anónimos excesivos'; end if;

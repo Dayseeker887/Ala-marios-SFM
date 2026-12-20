@@ -13,7 +13,7 @@ test('service worker real precarga el menú y resuelve navegación sin red',asyn
  listeners.activate({waitUntil:p=>result=p});await result;
  function get(path,mode='cors',method='GET'){result=null;listeners.fetch({request:{method,mode,url:new URL(path,scope).href},respondWith:p=>result=p});return result}
  assert.match((await get('./','navigate')).toString(),/ALA MARIOS SFM/);
- assert.equal(JSON.parse((await get('src/menu.json')).toString()).products.length,28);
+ assert.equal(JSON.parse((await get('src/menu.json')).toString()).products.length,30);
  assert((await get('images/ref-prensao.jpg')).length>1000);
  assert.equal(get('https://qa.supabase.co/rest/v1/orders'),null);assert.equal(get('./rpc/place_order','cors','POST'),null);
 });

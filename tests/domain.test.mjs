@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import {quantities,summarize,normalize,clean,whatsappLink,money,read,save} from '../src/domain.js';
 const menu=JSON.parse(await readFile('src/menu.json','utf8'));
-test('catálogo original, cinco categorías, 28 fotos individuales y precio pendiente',async()=>{
- assert.equal(menu.products.length,28);assert.equal(menu.categories.length,5);assert.equal(new Set(menu.products.map(p=>p.image)).size,28);
- assert.deepEqual(menu.products.filter(p=>p.price===null).map(p=>p.name),['La Sencilla']);
+test('catálogo actualizado, siete categorías, 30 productos con precio e imagen',async()=>{
+ assert.equal(menu.products.length,30);assert.equal(menu.categories.length,7);assert.equal(new Set(menu.products.map(p=>p.id)).size,30);
+ assert.equal(menu.products.find(p=>p.id==='plato-19').price,350);
+ assert.equal(menu.products.find(p=>p.id==='plato-1').price,2300);
+ assert(menu.products.every(p=>p.price>0));
  for(const p of menu.products){assert(menu.categories.some(c=>c.id===p.category_id));assert((await stat(p.image)).size>1000)}
 });
 test('el carrito descarta cantidades fuera de rango y calcula líneas y total',()=>{
  assert.deepEqual(quantities({a:1,b:-2,c:100,d:0,e:'2'}),{a:1});
  const summary=summarize({'plato-1':2,'plato-26':3},menu.products);
- assert.equal(summary.count,5);assert.equal(summary.subtotal,3825);assert.equal(summary.items[1].cents,22500);assert(summary.valid);
+ assert.equal(summary.count,5);assert.equal(summary.subtotal,4825);assert.equal(summary.items[1].cents,22500);assert(summary.valid);
  assert.equal(summarize({},menu.products).valid,false);
 });
 test('retirados, agotados y precio pendiente bloquean el resumen',()=>{

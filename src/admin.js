@@ -1,7 +1,9 @@
 import * as api from './api.js';
 import {clean as e,money,statuses} from './domain.js';
-let authorized=false, ctx, generation=0, day='', page=0, rows=[], locked=false;
-const tabs={pedidos:'Pedidos',productos:'Productos',categorias:'Categorías',zonas:'Zonas',configuracion:'Configuración'};
+import {renderCash,canDemo} from './cash-ui.js';
+let authorized=false, preview=false, ctx, generation=0, day='', page=0, rows=[], locked=false;
+let selectedOrder=null;
+const tabs={caja:'Caja y ventas',corte:'Corte',pedidos:'Pedidos',productos:'Productos',categorias:'Categorías',zonas:'Zonas',configuracion:'Configuración'};
 const nameOf={products:'producto',categories:'categoría',delivery_zones:'zona'};
 const sel=(a,b)=>a===b?'selected':'';
 const check=(label,key,v)=>`<label class="check"><input type="checkbox" name="${key}" ${v?'checked':''}>${label}</label>`;
@@ -11,12 +13,31 @@ const fileField=label=>`<label>${label}<input type="file" name="photo" accept="i
 const date=value=>new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(value));
 const button=(label,cmd,table='',id='')=>`<button type="button" class="secondary" data-ad="${cmd}" data-table="${table}" data-id="${e(id)}">${label}</button>`;
 const errors='<p class="form-error" role="alert"></p>';
+function updateNavigation(){
+ const corte=document.getElementById('corte-nav'),login=document.getElementById('login-nav'),footer=document.getElementById('login-nav-footer');
+ corte.hidden=!authorized;
+ login.textContent=authorized?'Administrar':'Iniciar sesión';
+ if(footer)footer.textContent=authorized?'Administración':'Iniciar sesión';
+}
+export async function initialize(){
+ if(api.configured)authorized=api.hasAdminSession();
+ else if(canDemo()){
+   try{const session=await api.previewSession();preview=session?.enabled===true;authorized=preview&&session.authorized===true}catch{preview=false;authorized=false}
+ }
+ updateNavigation();
+}
 export function leave(){generation++;rows=[];ctx=null}
-window.addEventListener('sessionexpired',()=>{authorized=false;rows=[];if(ctx){ctx.dialog.close();ctx.route()}});
+window.addEventListener('sessionexpired',()=>{authorized=false;rows=[];selectedOrder=null;updateNavigation();if(ctx){ctx.dialog.close();ctx.route()}});
 function loginPage(){
- ctx.app.innerHTML=`<div class="wrap narrow"><h1>Administración</h1>${!api.configured?'<p class="notice">Conecta el proyecto de Supabase para habilitar el acceso administrativo.</p>':`<form class="form" id="login">${field('Correo del administrador','email','','type="email" required autocomplete="username"')}${field('Contraseña','password','','type="password" required autocomplete="current-password"')}${errors}<button class="primary">Iniciar sesión</button></form>`}</div>`;
+ const enabled=api.configured||preview;
+ ctx.app.innerHTML=`<div class="wrap narrow owner-login"><div class="owner-login-panel"><h1>Iniciar sesión</h1><form class="form" id="login">${field('Correo electrónico','email','','type="email" required autocomplete="username" maxlength="254"')}${field('Contraseña','password','','type="password" required autocomplete="current-password" maxlength="256"')}${errors}<button class="primary" ${enabled?'':'disabled'}>Iniciar sesión</button></form>${!enabled?'<p class="notice">El acceso administrativo está pendiente de configuración.</p>':''}<a href="#menu" class="back">Volver al menú</a></div></div>`;
  const f=document.querySelector('#login');
- if(f)bind(f,async values=>{await api.login(values.get('email').trim(),values.get('password'));authorized=true;await reload()});
+ if(enabled)bind(f,async values=>{
+  const current=ctx;
+  try{if(preview)await api.previewLogin(values.get('email').trim(),values.get('password'));else await api.login(values.get('email').trim(),values.get('password'))}
+  catch(err){if(err.status===429)throw err;throw Error('Correo o contraseña incorrectos.');}
+  authorized=true;updateNavigation();if(ctx!==current)return;if(preview)await current.route();else await reload();
+ });
 }
 function bind(form,work){
  form.onsubmit=async ev=>{ev.preventDefault();if(locked)return;const data=new FormData(form);
@@ -72,17 +93,21 @@ function orderCards(){
  <p class="id">Pedido ${e(o.id)}</p><p>${e(o.phone)} · ${o.method==='pickup'?'Recogida':e(o.address)+' · '+e(o.zone_name)}</p><p>${e(o.notes)}</p>
  ${o.order_items.map(i=>`<div class="total"><span>${i.quantity} × ${e(i.name)} · ${money(i.price)}</span><b>${money(i.subtotal)}</b></div>`).join('')}
  <p>Subtotal ${money(o.subtotal)} · Delivery ${money(o.fee)} · Total ${money(o.total)}</p>
+ ${o.status!=='Cancelado'?button('Cobrar en caja','charge','orders',o.id):''}
  <form class="form state" data-id="${e(o.id)}"><label>Estado<select name="status">${statuses.map(s=>`<option ${sel(s,o.status)}>${s}</option>`).join('')}</select></label>${errors}<button class="secondary">Guardar estado</button></form><h3>Historial</h3>
  ${o.order_history.slice().sort((a,b)=>a.changed_at.localeCompare(b.changed_at)).map(h=>'<p>'+date(h.changed_at)+' · '+e(h.status)+'</p>').join('')}</details>`).join('')+
  (!rows.length?'<p class="blank">No hay pedidos para esta consulta.</p>':'')+'<div class="actions">'+(page?button('Página anterior','prev'):'')+(rows.length===30?button('Página siguiente','next'):'')+'</div>';
 }
 export async function render(context){
  ctx=context;const version=++generation;if(!authorized){loginPage();return}
- const tab=location.hash.split('/')[1]||'pedidos';
- ctx.app.innerHTML=`<div class="wrap admin"><div class="admin-head"><h1>Administración</h1>${button('Cerrar sesión','logout')}</div><nav class="tabs">${Object.entries(tabs).map(([k,v])=>`<a href="#admin/${k}" ${k===tab?'aria-current="page"':''}>${v}</a>`).join('')}</nav><h2>${e(tabs[tab]||'Sección desconocida')}</h2><div id="admin-body">Cargando…</div></div>`;
+ const tab=location.hash.split('/')[1]||'caja';
+ const visibleTabs=preview?{caja:tabs.caja,corte:tabs.corte}:tabs;
+ ctx.app.innerHTML=`<div class="wrap admin"><div class="admin-head"><h1>Administración</h1>${button('Cerrar sesión','logout')}</div><nav class="tabs">${Object.entries(visibleTabs).map(([k,v])=>`<a href="#admin/${k}" ${k===tab?'aria-current="page"':''}>${v}</a>`).join('')}</nav><div id="admin-body">Cargando…</div></div>`;
  const body=document.getElementById('admin-body');
  try{
-  if(tab==='pedidos'){const next=await api.orders(day,page);if(version!==generation)return;rows=next;body.innerHTML=orderCards();
+  if(tab==='caja'||tab==='corte'){const order=tab==='caja'?selectedOrder:null;selectedOrder=null;await renderCash(body,context,{demo:preview,order,view:tab==='corte'?'cut':'sales'})}
+  else if(preview){body.innerHTML='<p class="notice">Esta sección requiere conectar el sistema del restaurante.</p>'}
+  else if(tab==='pedidos'){const next=await api.orders(day,page);if(version!==generation)return;rows=next;body.innerHTML=orderCards();
    document.getElementById('filter-date').onchange=ev=>{day=ev.target.value;page=0;ctx.route()};
    body.querySelectorAll('.state').forEach(f=>bind(f,async data=>{const o=rows.find(o=>o.id===f.dataset.id);await api.modifyStatus(o.id,o.status,data.get('status'));await ctx?.route()}));
   }else if(tab==='configuracion'){body.innerHTML=settings(ctx.data.settings);bindSettings()}
@@ -94,7 +119,8 @@ document.addEventListener('click',async ev=>{
  const b=ev.target.closest('[data-ad]');if(!ctx||!authorized||!b||locked)return;
  try{
   const {ad,table,id}=b.dataset;
-  if(ad==='logout'){try{await api.logout()}finally{rows=[];authorized=false;ctx?.route()}}
+  if(ad==='logout'){try{if(preview)await api.previewLogout();else await api.logout()}finally{rows=[];selectedOrder=null;authorized=false;updateNavigation();ctx?.dialog.close();ctx?.route()}}
+  else if(ad==='charge'){selectedOrder=rows.find(o=>o.id===id);if(selectedOrder)location.hash='admin/caja'}
   else if(ad==='edit')edit(table,id);else if(ad==='delete')confirmDelete(table,id);
   else {if(ad==='all'){day='';page=0}if(ad==='next')page++;if(ad==='prev')page=Math.max(0,page-1);await ctx.route()}
  }catch(err){ctx?.tell(err.message)}

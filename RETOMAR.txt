@@ -7,6 +7,8 @@ Para abrir el menú:
 2. Ejecuta: node scripts/serve.mjs
 3. Abre http://127.0.0.1:4173/ en esta computadora. Si el puerto ya está en uso por el servidor del menú, abre directamente esa dirección.
 
-El menú abre en modo oscuro y permite elegir el modo claro. El carrito se guarda en el navegador de cada dispositivo.
+El menú abre en modo claro y permite elegir el modo oscuro. El carrito se guarda en el navegador de cada dispositivo.
 
-Siguiente paso: autorizar el acceso al proyecto de pruebas de Supabase y aplicar las dos migraciones de supabase/migrations en orden. Aún faltan la verificación de un pedido en la base real y la configuración del WhatsApp oficial. Consulta docs/DESPLIEGUE.md.
+Para probar la caja sin Supabase, utiliza el acceso privado de demostración de `.tmp/owner-access.txt` e inicia sesión desde el menú. Los nuevos registros de prueba se guardan en `.tmp/owner-cash-ledger.json`, del lado del servidor local.
+
+Siguiente paso: autorizar el acceso al proyecto de pruebas de Supabase y aplicar las cuatro migraciones de supabase/migrations en orden. Aún faltan la verificación de un pedido en la base real y la configuración del WhatsApp oficial. Consulta docs/DESPLIEGUE.md.
