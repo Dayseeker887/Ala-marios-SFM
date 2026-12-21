@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { cashDifference, dailySummary, demoRegister, restaurantDay } from '../src/sales.js';
+import { cashDifference, cashReconciliation, dailySummary, demoRegister, restaurantDay } from '../src/sales.js';
 
 const { products }=JSON.parse(await readFile('src/menu.json','utf8'));
 function memoryStorage(){const values=new Map();return {getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}}
@@ -43,4 +43,15 @@ test('arqueo calcula sobrante, faltante y caja cuadrada sin errores de centavos'
  assert.equal(cashDifference(3200,3000),-200);
  assert.equal(cashDifference(3200,3200),0);
  assert.equal(cashDifference(3200.10,3200.30),.20);
+});
+test('arqueo distingue diferencia frente a ventas y sobrante real con fondo inicial',()=>{
+ const summary=dailySummary({opening:2500},[{status:'paid',payment:'cash',total:5546,items:[]}]);
+ assert.equal(summary.expected,8046);
+ assert.deepEqual(cashReconciliation(summary,8900),{counted:8900,differenceBeforeAdjustments:3354,difference:854});
+ assert.deepEqual(cashReconciliation(summary,5547),{counted:5547,differenceBeforeAdjustments:1,difference:-2499});
+ assert.equal(cashReconciliation(summary,8046).difference,0);
+ const noOpening=dailySummary({opening:0},[{status:'paid',payment:'cash',total:5546,items:[]}]);
+ assert.equal(cashReconciliation(noOpening,8900).difference,3354);
+ const adjusted=dailySummary({opening:2500},[{status:'paid',payment:'cash',total:5546,items:[]},{status:'paid',payment:'card',total:1000,items:[]}],[{kind:'in',amount:100},{kind:'out',amount:200}]);
+ assert.equal(cashReconciliation(adjusted,8900).difference,954);
 });

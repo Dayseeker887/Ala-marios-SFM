@@ -86,7 +86,8 @@ export async function createOwnerPreview({credentialsFile=resolve('.tmp/owner-cr
       const input=await body(req);
       if(action==='billing-report'&&billing){
         if(input.day!==undefined&&typeof input.day!=='string')throw Error('Fecha de corte inválida.');
-        json(res,200,{...billing.report(input.day||new Date().toLocaleDateString('en-CA',{timeZone:'America/Santo_Domingo'})),testMode:billing.setting('test_mode')==='true',itbis:billing.setting('itbis_enabled')==='true'});return true;
+        if(input.sessionId!=null&&typeof input.sessionId!=='string')throw Error('Caja inválida.');
+        json(res,200,{...billing.report(input.day||new Date().toLocaleDateString('en-CA',{timeZone:'America/Santo_Domingo'}),undefined,input.sessionId),testMode:billing.setting('test_mode')==='true',itbis:billing.setting('itbis_enabled')==='true'});return true;
       }
       if(action==='billing-operate'&&billing){
         if(!['open','sale','movement','close','void','settings'].includes(input.operation)||!input.payload||typeof input.payload!=='object')throw Error('Solicitud inválida.');

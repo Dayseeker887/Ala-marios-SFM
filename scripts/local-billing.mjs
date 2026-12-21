@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { restaurantDay } from '../src/sales.js';
+import { dailySummary, restaurantDay } from '../src/sales.js';
 
 const schema = await readFile(resolve('supabase/migrations/005_local_billing.sql'), 'utf8');
 const cents = value => {
@@ -17,40 +17,55 @@ export function createLocalBilling(path = resolve('.tmp/restaurant-billing.sqlit
   db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;');
   db.exec(schema);
   const one = sql => db.prepare(sql);
+  // Preserve the original daily records as the first session of each day.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec(`CREATE TABLE IF NOT EXISTS cash_sessions (
+      id TEXT PRIMARY KEY, day TEXT NOT NULL, mode TEXT NOT NULL,
+      opening_cents INTEGER NOT NULL, opened_at TEXT NOT NULL, opened_by TEXT NOT NULL,
+      counted_cents INTEGER, expected_cents INTEGER, difference_cents INTEGER, closed_at TEXT, closed_by TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS cash_sessions_active ON cash_sessions(day,mode) WHERE closed_at IS NULL;
+    INSERT OR IGNORE INTO cash_sessions
+      SELECT o.day || ':' || o.mode, o.day, o.mode, o.opening_cents, o.opened_at, o.opened_by,
+        c.counted_cents, c.expected_cents, c.difference_cents, c.closed_at, c.closed_by
+      FROM cash_openings o LEFT JOIN cash_closings c ON o.day=c.day AND o.mode=c.mode;`);
+    for (const table of ['invoices','cash_movements']) {
+      if (!one(`PRAGMA table_info(${table})`).all().some(column => column.name === 'session_id')) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN session_id TEXT REFERENCES cash_sessions(id);`);
+      }
+      db.exec(`UPDATE ${table} SET session_id=day || ':' || mode WHERE session_id IS NULL;
+        CREATE INDEX IF NOT EXISTS ${table}_session ON ${table}(session_id);`);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 
   const mode = () => one("SELECT value FROM app_settings WHERE key='test_mode'").get()?.value === 'true' ? 'test' : 'live';
-  function report(day, selectedMode = mode()) {
-    const opening = one('SELECT * FROM cash_openings WHERE day=? AND mode=?').get(day,selectedMode) || null;
-    const closing = one('SELECT * FROM cash_closings WHERE day=? AND mode=?').get(day,selectedMode) || null;
-    const invoices = one('SELECT * FROM invoices WHERE day=? AND mode=? ORDER BY created_at').all(day,selectedMode).map(invoice => ({
+  function report(day, selectedMode = mode(), sessionId = null) {
+    const sessions = one('SELECT * FROM cash_sessions WHERE day=? AND mode=? ORDER BY opened_at, rowid').all(day,selectedMode);
+    const opening = sessionId ? sessions.find(session => session.id === sessionId) : sessions.at(-1);
+    if (sessionId && !opening) throw Error('No se encontró esa caja.');
+    const sessionView = row => ({id:row.id, day:row.day, opening:pesos(row.opening_cents), opened_at:row.opened_at,
+      counted:row.counted_cents == null ? null : pesos(row.counted_cents), closed_at:row.closed_at,
+      expected:row.expected_cents == null ? null : pesos(row.expected_cents), difference:row.difference_cents == null ? null : pesos(row.difference_cents)});
+    const invoices = one('SELECT * FROM invoices WHERE session_id=? ORDER BY created_at').all(opening?.id ?? null).map(invoice => ({
       ...invoice,
       items: one('SELECT product_id,name,quantity,unit_cents,subtotal_cents FROM invoice_items WHERE invoice_id=?').all(invoice.id)
         .map(item => ({ ...item, price: pesos(item.unit_cents), subtotal: pesos(item.subtotal_cents) })),
       total: pesos(invoice.total_cents),
       payment: invoice.payment === 'mixed' ? 'mixed' : invoice.payment
     }));
-    const movements = one('SELECT * FROM cash_movements WHERE day=? AND mode=? ORDER BY created_at').all(day,selectedMode)
+    const movements = one('SELECT * FROM cash_movements WHERE session_id=? ORDER BY created_at').all(opening?.id ?? null)
       .map(row => ({ ...row, amount: pesos(row.amount_cents), note: row.concept }));
-    const paid = invoices.filter(invoice => invoice.status === 'paid');
-    const cash = paid.reduce((sum, invoice) => sum + invoice.cash_cents, 0);
-    const card = paid.reduce((sum, invoice) => sum + invoice.card_cents, 0);
-    const transfer = paid.reduce((sum, invoice) => sum + invoice.transfer_cents, 0);
-    const adjustment = movements.reduce((sum, item) => sum + (item.kind === 'in' ? 1 : -1) * item.amount_cents, 0);
-    const expected = (opening?.opening_cents || 0) + cash + adjustment;
-    const products = new Map();
-    for (const invoice of paid) for (const item of invoice.items) {
-      const row = products.get(item.product_id) || { name: item.name, quantity: 0, revenue: 0 };
-      row.quantity += item.quantity;
-      row.revenue += item.subtotal_cents;
-      products.set(item.product_id, row);
-    }
+    const session = opening ? sessionView(opening) : null;
+    const summary = dailySummary(session,invoices,movements);
+    const daySales = one("SELECT COALESCE(SUM(total_cents),0) AS total FROM invoices WHERE day=? AND mode=? AND status='paid'").get(day,selectedMode);
     return {
-      session: opening && { day, opening: pesos(opening.opening_cents), opened_at: opening.opened_at,
-        counted: closing ? pesos(closing.counted_cents) : null, closed_at: closing?.closed_at || null },
-      closing, sales: invoices, movements,
-      products: [...products.values()].map(row => ({ ...row, revenue: pesos(row.revenue) })),
-      summary: { total: pesos(cash + card + transfer), payments: { cash: pesos(cash), card: pesos(card), transfer: pesos(transfer) },
-        adjustment: pesos(adjustment), expected: pesos(expected), units: [...products.values()].reduce((sum, item) => sum + item.quantity, 0), products: [...products.values()].map(row => ({ ...row, revenue: pesos(row.revenue) })) }
+      session, sessions:sessions.map(sessionView), dayTotal:pesos(daySales.total),
+      closing: opening?.closed_at ? opening : null, sales: invoices, movements, products:summary.products, summary
     };
   }
 
@@ -61,14 +76,14 @@ export function createLocalBilling(path = resolve('.tmp/restaurant-billing.sqlit
     db.exec('BEGIN IMMEDIATE');
     try {
       let result;
-      const opened = one('SELECT day FROM cash_openings WHERE day=? AND mode=?').get(day,selectedMode);
-      const closed = one('SELECT day FROM cash_closings WHERE day=? AND mode=?').get(day,selectedMode);
+      const opened = one('SELECT * FROM cash_sessions WHERE day=? AND mode=? AND closed_at IS NULL').get(day,selectedMode);
       if (action === 'open') {
         if (day !== restaurantDay() || opened) throw Error('La caja ya fue abierta o la fecha no es hoy.');
-        one('INSERT INTO cash_openings VALUES(?,?,?,?,?)').run(day,selectedMode,cents(payload.opening),now,user);
-        result = { day, opening: payload.opening, opened_at: now, counted: null, closed_at: null };
+        const id = randomUUID();
+        one('INSERT INTO cash_sessions(id,day,mode,opening_cents,opened_at,opened_by) VALUES(?,?,?,?,?,?)').run(id,day,selectedMode,cents(payload.opening),now,user);
+        result = report(day,selectedMode,id).session;
       } else {
-        if (!opened || closed) throw Error('Abre una caja vigente para registrar operaciones.');
+        if (!opened || (payload.sessionId && opened.id !== payload.sessionId)) throw Error('Abre una caja vigente para registrar operaciones.');
         if (action === 'sale') {
           const items = payload.items || [];
           const subtotal = items.reduce((sum, item) => sum + cents(item.price) * item.quantity, 0);
@@ -80,24 +95,24 @@ export function createLocalBilling(path = resolve('.tmp/restaurant-billing.sqlit
           if (!items.length || cash + card + transfer !== total) throw Error('Los pagos deben sumar el total de la factura.');
           const seq = one('SELECT COUNT(*) AS count FROM invoices WHERE day=? AND mode=?').get(day,selectedMode).count + 1;
           const id = randomUUID(), number = day.replaceAll('-', '') + '-' + String(seq).padStart(4, '0');
-          one('INSERT INTO invoices VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)').run(id,day,selectedMode,number,now,'paid',payload.payment,cash,card,transfer,subtotal,discount,tip,tax,total);
+          one('INSERT INTO invoices(id,day,mode,number,created_at,status,payment,cash_cents,card_cents,transfer_cents,subtotal_cents,discount_cents,tip_cents,tax_cents,total_cents,session_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,day,selectedMode,number,now,'paid',payload.payment,cash,card,transfer,subtotal,discount,tip,tax,total,opened.id);
           const insertItem = one('INSERT INTO invoice_items(invoice_id,product_id,name,quantity,unit_cents,subtotal_cents) VALUES(?,?,?,?,?,?)');
           for (const item of items) insertItem.run(id,item.id,item.name,item.quantity,cents(item.price),cents(item.price)*item.quantity);
           result = { id, number, created_at: now, status: 'paid', payment: payload.payment, total: pesos(total), items: items.map(item => ({ ...item, subtotal: item.price * item.quantity })) };
         } else if (action === 'void') {
           if (!payload.reason?.trim()) throw Error('Escribe el motivo de anulación.');
-          const invoice = one("SELECT * FROM invoices WHERE id=? AND status='paid'").get(payload.invoice_id);
+          const invoice = one("SELECT * FROM invoices WHERE id=? AND session_id=? AND status='paid'").get(payload.invoice_id,opened.id);
           if (!invoice) throw Error('No se encontró la factura pagada.');
           one("UPDATE invoices SET status='voided',void_reason=? WHERE id=?").run(payload.reason.trim(), invoice.id);
           result = { id: invoice.id, status: 'voided' };
         } else if (action === 'movement') {
           if (!['in','out'].includes(payload.kind) || !payload.concept?.trim()) throw Error('Completa el movimiento y su concepto.');
-          const id = randomUUID(); one('INSERT INTO cash_movements VALUES(?,?,?,?,?,?,?,?)').run(id,day,selectedMode,payload.kind,cents(payload.amount),payload.concept.trim(),now,user);
+          const id = randomUUID(); one('INSERT INTO cash_movements(id,day,mode,kind,amount_cents,concept,created_at,created_by,session_id) VALUES(?,?,?,?,?,?,?,?,?)').run(id,day,selectedMode,payload.kind,cents(payload.amount),payload.concept.trim(),now,user,opened.id);
           result = { id, kind: payload.kind, amount: payload.amount, note: payload.concept.trim(), created_at: now };
         } else if (action === 'close') {
-          const expected = report(day,selectedMode).summary.expected, counted = cents(payload.counted);
-          one('INSERT INTO cash_closings VALUES(?,?,?,?,?,?,?)').run(day,selectedMode,counted,cents(expected),counted-cents(expected),now,user);
-          result = report(day,selectedMode).session;
+          const expected = cents(report(day,selectedMode,opened.id).summary.expected), counted = cents(payload.counted);
+          one('UPDATE cash_sessions SET counted_cents=?, expected_cents=?, difference_cents=?, closed_at=?, closed_by=? WHERE id=?').run(counted,expected,counted-expected,now,user,opened.id);
+          result = report(day,selectedMode,opened.id).session;
         } else throw Error('Operación inválida.');
       }
       db.exec('COMMIT');

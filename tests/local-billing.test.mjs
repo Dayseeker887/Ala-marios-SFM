@@ -54,3 +54,29 @@ test('el modo de prueba separa aperturas y facturas del modo operativo', () => {
   billing.setSetting('test_mode',true);
   assert.equal(billing.report(restaurantDay()).summary.expected,150);
 });
+
+test('varios cortes del mismo día conservan su fondo, ventas y cierre', () => {
+  const billing=setup(2500), day=restaurantDay();
+  sale(billing,{price:5546,cash:5546});
+  const first=billing.report(day).session.id;
+  assert.throws(()=>billing.operate('open',{opening:8050},'admin'));
+  const closed=billing.operate('close',{day,sessionId:first,counted:8050},'admin');
+  assert.equal(closed.difference,4);
+  const second=billing.operate('open',{opening:8050},'admin');
+  assert.notEqual(second.id,first);
+  assert.equal(billing.report(day).summary.expected,8050);
+  assert.equal(billing.report(day).summary.total,0);
+  assert.equal(sale(billing,{price:700,cash:700}),8750);
+  const report=billing.report(day);
+  assert.equal(report.dayTotal,6246);
+  assert.equal(report.sessions.length,2);
+  assert.equal(report.sales[0].number,`${day.replaceAll('-','')}-0002`);
+  const history=billing.report(day,undefined,first);
+  assert.equal(history.summary.expected,8046);
+  assert.equal(history.session.counted,8050);
+  assert.equal(history.summary.difference,4);
+  assert.throws(()=>billing.operate('void',{invoice_id:history.sales[0].id,reason:'Anterior'},'admin'));
+  assert.throws(()=>billing.operate('close',{day,sessionId:first,counted:8050},'admin'));
+  billing.operate('close',{day,sessionId:second.id,counted:8750},'admin');
+  assert.equal(billing.report(day).session.difference,0);
+});

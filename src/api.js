@@ -1,5 +1,7 @@
 import {config} from './config.js';
+import {demoRegister} from './sales.js';
 export const configured=Boolean(config.url && config.key);
+export const clientDemo=config.clientDemo===true&&!configured;
 let token='';
 export function forgetSession(){token=''}
 export function hasAdminSession(){return !!token}
@@ -31,13 +33,31 @@ async function previewCall(action,body,requiresSession=false){
  if(!res.ok){if(requiresSession&&res.status===401)window.dispatchEvent(new Event('sessionexpired'));throw Object.assign(Error(result?.message||'Acceso de prueba no disponible.'),{status:res.status})}
  return result;
 }
-export const previewSession=()=>previewCall('session');
-export const previewLogin=(email,password)=>previewCall('login',{email,password});
-export const previewLogout=()=>previewCall('logout',{});
+const demoAuthorized=()=>sessionStorage.getItem('ala.client.demo.login')==='true';
+let clientRegister;
+async function browserRegister(){
+ if(!demoAuthorized())throw Object.assign(Error('Inicia sesión de demostración.'),{status:401});
+ if(!clientRegister){const catalog=await (await fetch('./src/menu.json')).json();clientRegister=demoRegister(localStorage,catalog.products)}
+ return clientRegister;
+}
+export const previewSession=async()=>clientDemo?{enabled:true,authorized:demoAuthorized()}:previewCall('session');
+export const previewLogin=async(email,password)=>{
+ if(!clientDemo)return previewCall('login',{email,password});
+ if(email.trim().toLowerCase()!=='admin'||password!=='admin')throw Object.assign(Error('Usuario o contraseña incorrectos.'),{status:401});
+ sessionStorage.setItem('ala.client.demo.login','true');return {authorized:true};
+};
+export const previewLogout=async()=>{
+ if(!clientDemo)return previewCall('logout',{});
+ sessionStorage.removeItem('ala.client.demo.login');return {authorized:false};
+};
 export const previewCashReport=day=>previewCall('report',{day},true);
 export const previewCashOperation=(id,operation,payload)=>previewCall('operate',{id,operation,payload},true);
-export const billingReport=day=>previewCall('billing-report',{day},true);
-export const billingOperate=(operation,payload)=>previewCall('billing-operate',{operation,payload},true);
+export const billingReport=async(day,sessionId=null)=>clientDemo?(await browserRegister()).report(day,sessionId):previewCall('billing-report',{day,sessionId},true);
+export const billingOperate=async(operation,payload,id)=>{
+ if(!clientDemo)return previewCall('billing-operate',{operation,payload},true);
+ const register=await browserRegister();
+ try{return register.operate(operation,payload,id)}catch(error){throw Object.assign(error,{status:400})}
+};
 const rest='/rest/v1/';
 export async function catalog(){
   const [categories,products,settings,zones]=await Promise.all([

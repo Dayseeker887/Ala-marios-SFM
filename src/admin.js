@@ -21,7 +21,7 @@ function updateNavigation(){
 }
 export async function initialize(){
  if(api.configured)authorized=api.hasAdminSession();
- else if(canDemo()){
+ else if(api.clientDemo||canDemo()){
    try{const session=await api.previewSession();preview=session?.enabled===true;authorized=preview&&session.authorized===true}catch{preview=false;authorized=false}
  }
  updateNavigation();
@@ -30,7 +30,7 @@ export function leave(){generation++;rows=[];ctx=null}
 window.addEventListener('sessionexpired',()=>{authorized=false;rows=[];selectedOrder=null;updateNavigation();if(ctx){ctx.dialog.close();ctx.route()}});
 function loginPage(){
  const enabled=api.configured||preview;
- ctx.app.innerHTML=`<div class="wrap narrow owner-login"><div class="owner-login-panel"><h1>Iniciar sesión</h1><form class="form" id="login">${field(preview?'Usuario o correo electrónico':'Correo electrónico','email','',`type="${preview?'text':'email'}" required autocomplete="username" maxlength="254"`)}${field('Contraseña','password','','type="password" required autocomplete="current-password" maxlength="256"')}${errors}<button class="primary" ${enabled?'':'disabled'}>Iniciar sesión</button></form>${!enabled?'<p class="notice">El acceso administrativo está pendiente de configuración.</p>':''}<a href="#menu" class="back">Volver al menú</a></div></div>`;
+ ctx.app.innerHTML=`<div class="wrap narrow owner-login"><div class="owner-login-panel"><h1>Iniciar sesión</h1>${api.clientDemo?'<p class="notice">Demostración pública. Usuario: <b>admin</b> · Contraseña: <b>admin</b>. Registra únicamente ventas de prueba en este navegador.</p>':''}<form class="form" id="login">${field(preview?'Usuario o correo electrónico':'Correo electrónico','email','',`type="${preview?'text':'email'}" required autocomplete="username" maxlength="254"`)}${field('Contraseña','password','','type="password" required autocomplete="current-password" maxlength="256"')}${errors}<button class="primary" ${enabled?'':'disabled'}>Iniciar sesión</button></form>${!enabled?'<p class="notice">El acceso administrativo está pendiente de configuración.</p>':''}<a href="#menu" class="back">Volver al menú</a></div></div>`;
  const f=document.querySelector('#login');
  if(enabled)bind(f,async values=>{
   const current=ctx;
